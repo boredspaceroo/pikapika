@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pixel Poke-Battle</title>
+    <style>
+        body { background: #2c3e50; font-family: 'Courier New', Courier, monospace; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        #game-container { width: 450px; background: #fff; border: 10px solid #333; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); overflow: hidden; }
+        
+        /* Battle Scene */
+        #battle-screen { height: 280px; position: relative; background: linear-gradient(#b8e994 70%, #78e08f 70%); border-bottom: 4px solid #555; }
+        
+        .pokemon-img { width: 120px; position: absolute; transition: transform 0.2s, opacity 0.5s; }
+        #enemy-sprite { top: 40px; right: 50px; }
+        #player-sprite { bottom: 30px; left: 50px; }
+
+        /* Status Boxes */
+        .status-box { background: #fdfae5; border: 3px solid #555; border-radius: 0 0 15px 0; padding: 10px; width: 160px; position: absolute; }
+        #enemy-status { top: 20px; left: 20px; border-radius: 0 15px 0 15px; }
+        #player-status { bottom: 100px; right: 20px; border-radius: 15px 0 15px 0; }
+
+        .name { font-weight: bold; font-size: 14px; text-transform: uppercase; }
+        .hp-container { background: #555; height: 12px; border-radius: 6px; margin-top: 5px; border: 2px solid #333; overflow: hidden; }
+        .hp-bar { height: 100%; width: 100%; background: #2ecc71; transition: width 0.4s ease-out; }
+
+        /* UI Controls */
+        #ui-box { height: 140px; display: grid; grid-template-columns: 1.2fr 1fr; background: #fff; }
+        #message-box { padding: 20px; border-right: 4px solid #555; font-size: 16px; line-height: 1.4; display: flex; align-items: center; }
+        #menu { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+        
+        .move-btn { border: 1px solid #eee; background: white; font-family: inherit; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .move-btn:hover { background: #f1f1f1; color: #e67e22; }
+        .move-btn:disabled { color: #ccc; cursor: not-allowed; }
+
+        /* Animations */
+        .shake { animation: shake 0.3s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shake { 10%, 90% { transform: translate3d(-1px, 0, 0); } 20%, 80% { transform: translate3d(2px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-4px, 0, 0); } 40%, 60% { transform: translate3d(4px, 0, 0); } }
+        .faint { opacity: 0; transform: translateY(20px); }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="battle-screen">
+        <div id="enemy-status" class="status-box">
+            <div class="name">Mewtwo</div>
+            <div class="hp-container"><div id="enemy-hp" class="hp-bar"></div></div>
+        </div>
+        <img id="enemy-sprite" class="pokemon-img" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/150.gif" alt="Mewtwo">
+
+        <div id="player-status" class="status-box">
+            <div class="name">Charizard</div>
+            <div class="hp-container"><div id="player-hp" class="hp-bar"></div></div>
+        </div>
+        <img id="player-sprite" class="pokemon-img" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/back/6.gif" alt="Charizard">
+    </div>
+
+    <div id="ui-box">
+        <div id="message-box">What will CHARIZARD do?</div>
+        <div id="menu">
+            <button class="move-btn" onclick="attack('Flamethrower', 25, 'enemy')">FLAMETHROWER</button>
+            <button class="move-btn" onclick="attack('Slash', 15, 'enemy')">SLASH</button>
+            <button class="move-btn" onclick="attack('Fire Blast', 40, 'enemy')">FIRE BLAST</button>
+            <button class="move-btn" onclick="location.reload()">RUN</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let pHP = 100;
+    let eHP = 100;
+    const msgBox = document.getElementById('message-box');
+    const pBar = document.getElementById('player-hp');
+    const eBar = document.getElementById('enemy-hp');
+    const pSprite = document.getElementById('player-sprite');
+    const eSprite = document.getElementById('enemy-sprite');
+    const buttons = document.querySelectorAll('.move-btn');
+
+    function updateHP() {
+        pBar.style.width = pHP + "%";
+        eBar.style.width = eHP + "%";
+        
+        // Change color based on health
+        [pBar, eBar].forEach(bar => {
+            const val = parseInt(bar.style.width);
+            if(val < 20) bar.style.backgroundColor = "#e74c3c";
+            else if(val < 50) bar.style.backgroundColor = "#f1c40f";
+            else bar.style.backgroundColor = "#2ecc71";
+        });
+    }
+
+    async function attack(move, damage, target) {
+        setButtons(true);
+        
+        if(target === 'enemy') {
+            msgBox.innerText = `CHARIZARD used ${move}!`;
+            eSprite.classList.add('shake');
+            setTimeout(() => eSprite.classList.remove('shake'), 300);
+            
+            eHP = Math.max(0, eHP - damage);
+            updateHP();
+
+            if(eHP <= 0) {
+                setTimeout(() => {
+                    msgBox.innerText = "Enemy MEWTWO fainted!";
+                    eSprite.classList.add('faint');
+                }, 500);
+                return;
+            }
+
+            // Enemy Turn
+            setTimeout(() => {
+                msgBox.innerText = "MEWTWO used Psychic!";
+                pSprite.classList.add('shake');
+                setTimeout(() => pSprite.classList.remove('shake'), 300);
+                
+                pHP = Math.max(0, pHP - (Math.floor(Math.random() * 20) + 10));
+                updateHP();
+
+                if(pHP <= 0) {
+                    setTimeout(() => {
+                        msgBox.innerText = "CHARIZARD fainted! Use items?";
+                        pSprite.classList.add('faint');
+                    }, 500);
+                } else {
+                    setTimeout(() => {
+                        msgBox.innerText = "What will CHARIZARD do?";
+                        setButtons(false);
+                    }, 1000);
+                }
+            }, 1500);
+        }
+    }
+
+    function setButtons(disabled) {
+        buttons.forEach(b => b.disabled = disabled);
+    }
+</script>
+
+</body>
+</html>
